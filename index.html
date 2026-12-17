@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f6b60">
 <title>مدبّر الراتب</title>
 <meta name="claude:search" content="تطبيق عربي لتقسيم الراتب الشهري. يدخل المستخدم دخله ومصروفاته وهدف الادخار فيحصل على خطة ونصائح وسجل للصرف. يعمل كمخطط ميزانية بنظام الظروف.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,6 +39,7 @@ ul{padding-inline-start:18px;margin:0}
 <main>
 <h1>مدبّر الراتب</h1>
 <p class="m">كل ريال له مكان قبل أن يُصرف.</p>
+<button id="install" hidden style="width:100%">تثبيت التطبيق</button>
 
 <section><h2>دخلك الشهري (ر.ع)</h2>
 <label>الراتب<input id="salary" inputmode="decimal"></label>
@@ -102,6 +106,9 @@ $('add').onclick=()=>{const a=num($('amt').value);if(!a)return;log.push({c:+$('c
 $('undo').onclick=()=>{log.pop();render();save()};
 $('new').onclick=()=>{if(!confirmNew){confirmNew=true;$('new').textContent='اضغط مجدداً لمسح الصرف';return}log=[];confirmNew=false;$('new').textContent='ابدأ شهراً جديداً';render();save()};
 render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('install').hidden=false});
+$('install').onclick=()=>{dp.prompt();$('install').hidden=true};
 </script>
 </body>
 </html>
