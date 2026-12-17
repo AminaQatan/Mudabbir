@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدبّر الراتب</title>
+<meta name="claude:search" content="تطبيق عربي لتقسيم الراتب الشهري. يدخل المستخدم دخله ومصروفاته وهدف الادخار فيحصل على خطة ونصائح وسجل للصرف. يعمل كمخطط ميزانية بنظام الظروف.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#12312e;--mute:#5c716d;--main:#0f6b60;--onmain:#fff;--gold:#b7791f;--bad:#b3392f;--line:#d5e0dd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1d1b;--card:#152b28;--ink:#e6f2ef;--mute:#9bb5b0;--main:#4cc2b0;--onmain:#06201c;--gold:#e8b55a;--bad:#ff8a7e;--line:#27433f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1d1b;--card:#152b28;--ink:#e6f2ef;--mute:#9bb5b0;--main:#4cc2b0;--onmain:#06201c;--gold:#e8b55a;--bad:#ff8a7e;--line:#27433f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.1rem;margin:0 0 8px}
+p{margin:4px 0}small,.m{color:var(--mute)}
+section{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+input{width:130px}
+button{background:var(--main);color:var(--onmain);border:0;font-weight:800;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold)}
+.big{font-size:2rem;font-weight:800;color:var(--main)}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0;background:var(--line)}
+.env{border-bottom:1px solid var(--line);padding:6px 0}
+.env div{display:flex;justify-content:space-between;gap:8px}
+progress{width:100%;height:8px;accent-color:var(--main)}
+.bad{color:var(--bad);font-weight:800}
+ul{padding-inline-start:18px;margin:0}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
+</style>
+</head>
+<body>
+<main>
+<h1>مدبّر الراتب</h1>
+<p class="m">كل ريال له مكان قبل أن يُصرف.</p>
+
+<section><h2>دخلك الشهري (ر.ع)</h2>
+<label>الراتب<input id="salary" inputmode="decimal"></label>
+<label>دخل إضافي<input id="extra" inputmode="decimal"></label></section>
+
+<section><h2>التزاماتك الثابتة</h2>
+<label>السكن<input id="rent" inputmode="decimal"></label>
+<label>أقساط وقروض<input id="loans" inputmode="decimal"></label>
+<label>كهرباء وماء وهاتف<input id="bills" inputmode="decimal"></label>
+<label>تعليم وأطفال<input id="edu" inputmode="decimal"></label>
+<label>التزامات أخرى<input id="other" inputmode="decimal"></label></section>
+
+<section><h2>هدف الادخار</h2>
+<label>المبلغ المطلوب<input id="goal" inputmode="decimal"></label>
+<label>المدخر حالياً<input id="saved" inputmode="decimal"></label>
+<label>خلال كم شهر؟<input id="months" inputmode="numeric"></label>
+<label>أسلوب الخطة<select id="mode"><option value="0.35">مريح</option><option value="0.5" selected>متوازن</option><option value="0.65">مكثّف</option></select></label></section>
+
+<section aria-live="polite"><h2>خطتك</h2><div id="plan"></div></section>
+<section><h2>نصيحة المستشار</h2><ul id="tips"></ul></section>
+
+<section><h2>سجّل صرفك</h2>
+<div class="row"><select id="cat" aria-label="البند"></select><input id="amt" inputmode="decimal" placeholder="المبلغ" aria-label="المبلغ"><button id="add">سجّل</button></div>
+<div id="env"></div>
+<div class="row" style="margin-top:8px"><button id="undo">تراجع عن آخر صرف</button><button id="new">ابدأ شهراً جديداً</button></div>
+<small id="msg">بياناتك تُحفظ في متصفح هذا الجهاز.</small></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['salary','extra','rent','loans','bills','edu','other','goal','saved','months','mode'];
+const cats=[['الطعام والتموين',.42],['المواصلات والوقود',.17],['العائلة',.16],['شخصي وترفيه',.15],['صدقة وهدايا',.10]];
+let log=[],confirmNew=false;
+try{const d=JSON.parse(localStorage.getItem('mudabbir')||'{}');ids.forEach(i=>{if(d[i]!=null)$(i).value=d[i]});log=d.log||[]}catch(e){}
+const num=v=>{const s=String(v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace('٫','.').replace(/[^\d.]/g,'');return Math.max(0,parseFloat(s)||0)};
+const f=n=>n.toLocaleString('en',{maximumFractionDigits:1})+' ر.ع';
+cats.forEach((c,i)=>$('cat').add(new Option(c[0],i)));
+function save(){try{const d={log};ids.forEach(i=>d[i]=$(i).value);localStorage.setItem('mudabbir',JSON.stringify(d))}catch(e){$('msg').textContent='تعذّر الحفظ على هذا الجهاز.'}}
+function render(){
+const v={};ids.forEach(i=>v[i]=num($(i).value));
+const income=v.salary+v.extra,fixed=v.rent+v.loans+v.bills+v.edu+v.other,free=income-fixed;
+const sav=Math.max(0,free*v.mode),spend=Math.max(0,free-sav),emer=sav*.15,toGoal=sav-emer,left=Math.max(0,v.goal-v.saved);
+const tips=[];let h='';
+if(!income){h='<p class="m">أدخل راتبك لتظهر خطتك.</p>';tips.push('ابدأ بالراتب، ثم الالتزامات، ثم الهدف.')}
+else if(free<=0){h='<p class="bad">التزاماتك تساوي دخلك أو تتجاوزه بمقدار '+f(-free)+'</p>';tips.push('لا تأخذ ديناً جديداً، وراجع أكبر التزام لإعادة جدولته أو تخفيضه.')}
+else{
+const p=x=>x/income*100;
+h='<p class="m">ادّخر فور استلام الراتب</p><div class="big">'+f(sav)+'</div><div class="bar"><i style="width:'+p(fixed)+'%;background:var(--mute)"></i><i style="width:'+p(sav)+'%;background:var(--gold)"></i><i style="width:'+p(spend)+'%;background:var(--main)"></i></div><p><small>رمادي: ثابت '+f(fixed)+'، ذهبي: ادخار '+f(sav)+'، أخضر: معيشة '+f(spend)+'</small></p><p>حساب الهدف: <b>'+f(toGoal)+'</b><br>حساب الطوارئ: <b>'+f(emer)+'</b></p>';
+if(left){const n=Math.ceil(left/toGoal);h+='<p>تبلغ هدفك خلال <b>'+n+' شهراً</b> تقريباً.</p>';
+if(v.months){const need=left/v.months;
+if(need<=toGoal)h+='<p>خطتك تحقق المدة التي حددتها.</p>';
+else{h+='<p class="bad">لتصل خلال '+v.months+' شهراً تحتاج '+f(need)+' شهرياً للهدف.</p>';tips.push('الفارق '+f(need-toGoal)+' شهرياً: '+(need<=free*.65*.85?'جرّب الأسلوب المكثّف.':'مدّد المدة، أو زد دخلك، أو خفّض التزاماً ثابتاً.'))}}}
+else if(v.goal)h+='<p>مبروك، حققت هدفك.</p>';
+if(v.loans>income*.33)tips.push('أقساطك تتجاوز ثلث دخلك. سدّد الأعلى تكلفة أولاً ولا تضف قرضاً.');
+if(v.rent>income*.3)tips.push('السكن أكثر من 30٪ من دخلك، وهو أول ما يستحق المراجعة.');
+tips.push('حوّل الادخار تلقائياً يوم نزول الراتب إلى حساب منفصل بلا بطاقة.');
+tips.push('ابنِ الطوارئ حتى تغطي 3 أشهر ('+f((fixed+spend)*3)+')، ثم وجّه حصتها للهدف.');
+tips.push('انتظر 48 ساعة قبل أي شراء غير ضروري، وحوّل نصف أي مكافأة للهدف.');
+}
+$('plan').innerHTML=h;$('tips').innerHTML=tips.map(t=>'<li>'+t+'</li>').join('');
+$('env').innerHTML=cats.map((c,i)=>{const b=spend*c[1],u=log.filter(l=>l.c==i).reduce((a,l)=>a+l.a,0),r=b-u;return '<div class="env"><div><span>'+c[0]+'</span><span class="'+(r<0?'bad':'')+'">'+(r<0?'تجاوزت '+f(-r):'متبقٍ '+f(r))+'</span></div><progress max="'+(b||1)+'" value="'+Math.min(u,b||1)+'"></progress></div>'}).join('');
+}
+ids.forEach(i=>$(i).addEventListener('input',()=>{render();save()}));
+$('add').onclick=()=>{const a=num($('amt').value);if(!a)return;log.push({c:+$('cat').value,a});$('amt').value='';render();save()};
+$('undo').onclick=()=>{log.pop();render();save()};
+$('new').onclick=()=>{if(!confirmNew){confirmNew=true;$('new').textContent='اضغط مجدداً لمسح الصرف';return}log=[];confirmNew=false;$('new').textContent='ابدأ شهراً جديداً';render();save()};
+render();
+</script>
+</body>
+</html>
